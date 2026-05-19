@@ -1,0 +1,37 @@
+no ip domain lookup
+
+line con 0
+logging synchronous
+exit
+
+interface Loopback0
+ip address {{ host.loopback_ip }} 255.255.255.255
+no shutdown
+
+interface GigabitEthernet1
+no shutdown
+
+{% for sub in host.gi1_subinterfaces %}
+interface GigabitEthernet1.{{ sub.id }}
+encapsulation dot1Q {{ sub.id }}
+ip address {{ sub.ip }} 255.255.255.0
+no shutdown
+{% endfor %}
+
+router rip
+version 2
+
+network {{ host.loopback_ip.split('.')[0] }}.0.0.0
+
+{% for sub in host.gi1_subinterfaces %}
+network {{ sub.ip.split('.')[0] }}.{{ sub.ip.split('.')[1] }}.{{ sub.ip.split('.')[2] }}.0
+{% endfor %}
+
+no auto-summary
+exit
+
+line vty 0 4
+password inwk
+login
+transport input all
+exit
